@@ -4,10 +4,16 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
-import torch
-import torch.nn.functional as F
+import numpy as np
+
+try:
+    import torch
+    import torch.nn.functional as F
+except ImportError:  # pragma: no cover - serverless NumPy-only environments
+    torch = None  # type: ignore[assignment]
+    F = None  # type: ignore[assignment]
 
 from thinkgbt.binary.decoder import StreamingBitDecoder
 from thinkgbt.binary.encoder import bits_to_string, bytes_to_bits, text_to_bytes
@@ -20,7 +26,10 @@ from thinkgbt.binary.serialization import (
     serialize_prompt,
 )
 from thinkgbt.config import FormatConfig, ModelConfig
-from thinkgbt.model.transformer import ThinkGBT
+from thinkgbt.inference.numpy_model import NumpyThinkGBT, load_npz_checkpoint
+
+if TYPE_CHECKING:
+    from thinkgbt.model.transformer import ThinkGBT
 
 
 class BitGenerator:
@@ -33,11 +42,12 @@ class BitGenerator:
         *,
         allow_missing: bool = False,
     ) -> None:
-        if num_threads > 0:
+        if num_threads > 0 and torch is not None:
             torch.set_num_threads(num_threads)
 
         self.checkpoint_path = Path(checkpoint)
         self.model: ThinkGBT | None = None
+        self._numpy_model: NumpyThinkGBT | None = None
         self.model_config: ModelConfig | None = None
         self.format_config = FormatConfig()
         self.metadata: dict[str, Any] = {}
@@ -50,6 +60,22 @@ class BitGenerator:
                 f"Checkpoint not found: {self.checkpoint_path}. "
                 "Please run training (e.g. .\\train.ps1) first."
             )
+
+        if self.checkpoint_path.suffix == ".npz":
+            np_model, model_cfg, fmt_cfg, metadata = load_npz_checkpoint(self.checkpoint_path)
+            self._numpy_model = np_model
+            self.model_config = model_cfg
+            self.format_config = fmt_cfg
+            self.metadata = metadata
+            return
+
+        if torch is None:
+            raise RuntimeError(
+                f"PyTorch is not installed, so .pt checkpoint {self.checkpoint_path} cannot be loaded. "
+                "Use an exported .npz weight bundle instead."
+            )
+
+        from thinkgbt.model.transformer import ThinkGBT
 
         payload = torch.load(self.checkpoint_path, map_location="cpu", weights_only=False)
         model_cfg = ModelConfig(**payload["model_config"])
@@ -93,6 +119,7 @@ class BitGenerator:
         inst = cls.__new__(cls)
         inst.checkpoint_path = Path("<memory>")
         inst.model = model
+        inst._numpy_model = None
         inst.model.eval()
         inst.model_config = model.config
         inst.format_config = format_config or FormatConfig(
@@ -104,11 +131,15 @@ class BitGenerator:
 
     @property
     def is_loaded(self) -> bool:
-        return self.model is not None
+        return (self.model is not None or self._numpy_model is not None) and self.model_config is not None
 
     @property
     def status(self) -> dict[str, Any]:
-        if self.model is None or self.model_config is None:
+        active_model = self.model if self.model is not None else self._numpy_model
+        torch_ver = torch.__version__ if torch is not None else "numpy-only"
+        threads = torch.get_num_threads() if torch is not None else 1
+
+        if active_model is None or self.model_config is None:
             return {
                 "loaded": False,
                 "status": "no_model",
@@ -124,13 +155,13 @@ class BitGenerator:
                 "train_exact": None,
                 "heldout_exact": None,
                 "checkpoint": str(self.checkpoint_path),
-                "torch_version": torch.__version__,
-                "threads": torch.get_num_threads(),
+                "torch_version": torch_ver,
+                "threads": threads,
             }
         return {
             "loaded": True,
             "status": "ready",
-            "params": self.model.num_parameters(),
+            "params": active_model.num_parameters(),
             "layers": self.model_config.n_layer,
             "heads": self.model_config.n_head,
             "d_model": self.model_config.d_model,
@@ -150,8 +181,8 @@ class BitGenerator:
             "train_exact": self.metadata.get("train_exact"),
             "heldout_exact": self.metadata.get("heldout_exact"),
             "checkpoint": str(self.checkpoint_path),
-            "torch_version": self.metadata.get("torch_version", torch.__version__),
-            "threads": torch.get_num_threads(),
+            "torch_version": self.metadata.get("torch_version", torch_ver),
+            "threads": threads,
         }
 
     def generate_stream(
@@ -163,7 +194,7 @@ class BitGenerator:
         seed: int | None = None,
     ) -> Iterator[dict[str, Any]]:
         """Stream meta, byte, and done events while predicting one bit at a time."""
-        if self.model is None or self.model_config is None:
+        if not self.is_loaded or self.model_config is None:
             raise RuntimeError(
                 "No trained model loaded. Run .\\train.ps1 to train a checkpoint."
             )
@@ -207,56 +238,39 @@ class BitGenerator:
             },
         }
 
-        rng: torch.Generator | None = None
-        if seed is not None:
-            rng = torch.Generator()
-            rng.manual_seed(seed)
-
         max_new_bits = max_new_bytes * 8
-        max_total_len = min(context_bits, n_input_bits + max_new_bits)
-        seq_buf = torch.empty((1, max_total_len), dtype=torch.long)
-        seq_buf[0, :n_input_bits] = torch.tensor(prompt_bits, dtype=torch.long)
-        cur_len = n_input_bits
-
         decoder = StreamingBitDecoder(end_marker=fmt.end_marker)
         generated_bits: list[int] = []
         stopped_by = "max_bits"
 
         t0 = time.perf_counter()
-        self.model.eval()
-        with torch.inference_mode():
-            while True:
-                if len(generated_bits) >= max_new_bits:
-                    stopped_by = "max_bits"
+        for next_bit, stop_reason in self._iter_predicted_bits(
+            prompt_bits=prompt_bits,
+            context_bits=context_bits,
+            max_new_bits=max_new_bits,
+            mode=mode,
+            temperature=temperature,
+            seed=seed,
+        ):
+            if stop_reason is not None:
+                stopped_by = stop_reason
+                break
+            assert next_bit is not None
+            generated_bits.append(next_bit)
+
+            ev = decoder.push_bit(next_bit)
+            if ev is not None:
+                yield {
+                    "event": "byte",
+                    "data": {
+                        "bits": ev.bits,
+                        "byte": ev.byte,
+                        "text_delta": ev.text_delta,
+                    },
+                }
+                if ev.ended:
+                    stopped_by = "end_marker"
                     break
-                if cur_len >= context_bits:
-                    stopped_by = "context_full"
-                    break
-
-                logits = self.model(seq_buf[:, :cur_len])[0, -1]
-                if mode == "greedy":
-                    next_bit = int(logits.argmax().item())
-                else:
-                    probs = F.softmax(logits / temperature, dim=-1)
-                    next_bit = int(torch.multinomial(probs, 1, generator=rng).item())
-
-                seq_buf[0, cur_len] = next_bit
-                cur_len += 1
-                generated_bits.append(next_bit)
-
-                ev = decoder.push_bit(next_bit)
-                if ev is not None:
-                    yield {
-                        "event": "byte",
-                        "data": {
-                            "bits": ev.bits,
-                            "byte": ev.byte,
-                            "text_delta": ev.text_delta,
-                        },
-                    }
-                    if ev.ended:
-                        stopped_by = "end_marker"
-                        break
 
         elapsed_s = time.perf_counter() - t0
         duration_ms = elapsed_s * 1000.0
@@ -276,6 +290,80 @@ class BitGenerator:
                 "model": self._model_label,
             },
         }
+
+    def _iter_predicted_bits(
+        self,
+        *,
+        prompt_bits: list[int],
+        context_bits: int,
+        max_new_bits: int,
+        mode: str,
+        temperature: float,
+        seed: int | None,
+    ) -> Iterator[tuple[int | None, str | None]]:
+        """Yield (next_bit, None) until hitting max_new_bits or context_bits."""
+        n_input_bits = len(prompt_bits)
+        cur_len = n_input_bits
+        generated_count = 0
+
+        if self._numpy_model is not None:
+            np_rng = np.random.default_rng(seed)
+            logits, kv_cache = self._numpy_model.init_kv_cache(prompt_bits)
+            while True:
+                if generated_count >= max_new_bits:
+                    yield None, "max_bits"
+                    return
+                if cur_len >= context_bits:
+                    yield None, "context_full"
+                    return
+
+                if mode == "greedy":
+                    next_bit = int(np.argmax(logits))
+                else:
+                    scaled = (logits.astype(np.float64) / temperature)
+                    scaled -= np.max(scaled)
+                    probs = np.exp(scaled)
+                    probs /= np.sum(probs)
+                    next_bit = int(np_rng.choice(2, p=probs))
+
+                yield next_bit, None
+                generated_count += 1
+                if generated_count < max_new_bits and cur_len + 1 < context_bits:
+                    logits, kv_cache = self._numpy_model.step_kv_cache(next_bit, cur_len, kv_cache)
+                cur_len += 1
+            return
+
+        assert self.model is not None and torch is not None and F is not None
+        rng: Any = None
+        if seed is not None:
+            rng = torch.Generator()
+            rng.manual_seed(seed)
+
+        max_total_len = min(context_bits, n_input_bits + max_new_bits)
+        seq_buf = torch.empty((1, max_total_len), dtype=torch.long)
+        seq_buf[0, :n_input_bits] = torch.tensor(prompt_bits, dtype=torch.long)
+
+        self.model.eval()
+        with torch.inference_mode():
+            while True:
+                if generated_count >= max_new_bits:
+                    yield None, "max_bits"
+                    return
+                if cur_len >= context_bits:
+                    yield None, "context_full"
+                    return
+
+                logits = self.model(seq_buf[:, :cur_len])[0, -1]
+                if mode == "greedy":
+                    next_bit = int(logits.argmax().item())
+                else:
+                    probs = F.softmax(logits / temperature, dim=-1)
+                    next_bit = int(torch.multinomial(probs, 1, generator=rng).item())
+
+                seq_buf[0, cur_len] = next_bit
+                cur_len += 1
+                generated_count += 1
+                yield next_bit, None
 
     def generate(self, prompt: str, **kwargs: Any) -> dict[str, Any]:
         """Run generation synchronously and return the final 'done' payload."""

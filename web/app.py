@@ -25,8 +25,22 @@ def _format_sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _resolve_default_checkpoint() -> Path:
+    pt_path = _ROOT / "checkpoints" / "current.pt"
+    npz_path = _ROOT / "web" / "weights" / "thinkgbt_default.npz"
+    if pt_path.exists():
+        try:
+            import torch  # noqa: F401
+            return pt_path
+        except ImportError:
+            pass
+    if npz_path.exists():
+        return npz_path
+    return pt_path
+
+
 def create_app(
-    checkpoint_path: str | Path = "checkpoints/current.pt",
+    checkpoint_path: str | Path | None = None,
     num_threads: int = 0,
 ) -> Flask:
     """Create and configure the ThinkGBT Flask application."""
@@ -36,8 +50,13 @@ def create_app(
         static_folder=str(Path(__file__).parent / "static"),
     )
 
+    resolved_ckpt = (
+        _resolve_default_checkpoint()
+        if checkpoint_path is None
+        else Path(checkpoint_path)
+    )
     generator = BitGenerator(
-        checkpoint=checkpoint_path,
+        checkpoint=resolved_ckpt,
         num_threads=num_threads,
         allow_missing=True,
     )

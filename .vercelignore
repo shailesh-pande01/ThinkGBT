@@ -1,0 +1,14 @@
+.git/
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+checkpoints/
+data/
+reports/
+research/
+resources/
+tests/
+antigravity/
+documentation/
+*.ps1
