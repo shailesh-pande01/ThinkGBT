@@ -1,0 +1,32 @@
+{
+  "run_name": "smoke",
+  "model": {
+    "n_layer": 1,
+    "n_head": 2,
+    "d_model": 32,
+    "ff_mult": 4,
+    "context_bits": 1024,
+    "dropout": 0.0
+  },
+  "train": {
+    "steps": 60,
+    "batch_size": 16,
+    "lr": 0.003,
+    "warmup_steps": 10,
+    "min_lr_ratio": 0.0,
+    "weight_decay": 0.01,
+    "betas": [0.9, 0.99],
+    "grad_clip": 1.0,
+    "seed": 0,
+    "num_threads": 4,
+    "log_every": 20,
+    "eval_every": 60,
+    "checkpoint_every": 60,
+    "early_stop_train_exact": 1.0,
+    "max_minutes": 10
+  },
+  "data": {
+    "train_file": "data/raw/thinkgbt_conversations_v0.1.jsonl",
+    "heldout_file": "data/raw/thinkgbt_heldout_v0.1.jsonl"
+  }
+}

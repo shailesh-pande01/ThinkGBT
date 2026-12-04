@@ -1,0 +1,35 @@
+config layers=2 heads=4 dim=64 ctx=1024 fmt=aligned params=165,890 threads=1 max_example_bits=1008
+step     1  loss 0.6925  elapsed     0.5s
+step    50  loss 0.3846  elapsed    21.6s
+step   100  loss 0.3422  elapsed    41.6s
+step   150  loss 0.3134  elapsed    65.0s
+step   200  loss 0.2859  elapsed    87.3s
+step   250  loss 0.1737  elapsed   110.9s
+step   300  loss 0.0959  elapsed   131.5s
+  EVAL step 300: train exact-match 0/101  held-out exact-match 0/8
+step   350  loss 0.0483  elapsed   540.5s
+step   400  loss 0.0197  elapsed   562.4s
+step   450  loss 0.0109  elapsed   583.0s
+step   500  loss 0.0056  elapsed   604.4s
+step   550  loss 0.0081  elapsed   624.8s
+step   600  loss 0.0026  elapsed   645.0s
+  EVAL step 600: train exact-match 72/101  held-out exact-match 3/8
+
+TRAIN_TIME 825.9s for 600 steps (1376.5 ms/step)
+  'Hi'                             -> 'Hi!'  (64 bits, 0.16s)
+  'Hello'                          -> 'He`<o"@pot asem  END.\x04NND>lifg0aaa mg dp. I `e still l$arninw.'  (536 bits, 2.50s)
+  'Who are you?'                   -> 'I am ThinkGBT, an experimental AI model that generates text using binary predictions.'  (720 bits, 3.54s)
+  'What is your name?'             -> 'My name is ThinkGBT.'  (200 bits, 0.53s)
+  'What can you do?'               -> 'I can respond to simple greetings and questions about myself.'  (528 bits, 2.57s)
+  'Bye'                            -> 'Goo$b~e!|DNB>, a\x7f EHp}rn-dnta| AI model that generates text using binary predictions.'  (720 bits, 4.26s)
+  'What does ThinkGBT mean?'       -> 'ThinkGBT stands for Generative Binary Transformer.'  (440 bits, 2.06s)
+  'Are you intelligent?'           -> 'I am a small experimental language model. I am still learning.'  (536 bits, 2.47s)
+  'HI'                             -> 'Hi!'  (64 bits, 0.17s)
+  'Hello again'                    -> 'Hello! How are you?'  (192 bits, 0.64s)
+  'WHO ARE YOU?'                   -> 'I am ThinkGBT, an experimental AI model that generates text using binary predictions.'  (720 bits, 3.73s)
+  'What is ur name?'               -> 'I!`name is ThinkGAT.'  (200 bits, 0.52s)
+  'what can u do'                  -> 'I am Phoe+ONT dh$`ai`mbah-malenDs aod qqeotfonm eblut myself/'  (528 bits, 2.22s)
+  'bye bye'                        -> 'Iogdbye!'  (104 bits, 0.29s)
+  'What does Think GBT mean?'      -> 'ThknkGBT stands for Generative Binary Transformer.'  (440 bits, 1.87s)
+  'Are you clever'                 -> 'I mm Q yme`d0m`q poq%>DND&langvaae mode|. I am still learning.'  (536 bits, 2.46s)
+RESULT {"layers": 2, "heads": 4, "dim": 64, "params": 165890, "steps": 600, "train_time_s": 825.9, "step": 600, "train_exact": 72, "heldout_exact": 3}

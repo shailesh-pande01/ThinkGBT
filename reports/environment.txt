@@ -1,0 +1,6 @@
+﻿python_version: 3.12.10
+torch_version: 2.15.0+cpu
+cuda_available: False
+num_threads: 8
+matmul_shape: (16, 16)
+matmul_sum: 33.337975

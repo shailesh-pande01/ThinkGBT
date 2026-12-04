@@ -1,0 +1,12 @@
+{
+  "examples": 101,
+  "heldout_examples": 8,
+  "context_bits": 1024,
+  "response_start_bit": 288,
+  "min_bits": 352,
+  "max_bits": 1008,
+  "mean_bits": 592.32,
+  "total_bits": 59824,
+  "train_sha256": "ec9419cd58c4c7e56a433bcff68510d2d501df39449afc3e466db047cbfdfc52",
+  "heldout_sha256": "f132bbadea1a53ada6847ddc7adc04fb9fb6a699a8c139a0ebf37b17ff3a18e2"
+}

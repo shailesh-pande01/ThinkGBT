@@ -1,0 +1,87 @@
+{
+  "dataset_name": "ThinkGBT conversational dataset",
+  "version": "0.1",
+  "created": "2026-12-04",
+  "origin": "created_specifically_for_thinkgbt",
+  "origin_note": "All examples were written for this project: the canonical answers follow the project owner's specification, and the prompt variations were written by Claude (the AI assistant that prepared this research package). They are emitted deterministically by data/scripts/make_dataset.py. Nothing was downloaded or scraped, and no external dataset is included.",
+  "license": "Project-internal; the author (ThinkGBT project owner) may choose any licence. No third-party licence obligations.",
+  "external_data_used": [],
+  "external_datasets_reviewed_not_downloaded": [
+    {
+      "name": "roneneldan/TinyStories",
+      "license": "CDLA-Sharing-1.0",
+      "reason": "stories not dialogue; ~1.6 GB; irrelevant to ThinkGBT identity"
+    },
+    {
+      "name": "Hexastack/hexabot-smalltalk",
+      "license": "CC0-1.0",
+      "reason": "prompts with intent labels but no responses; possible v0.2 paraphrase source"
+    },
+    {
+      "name": "infinite-dataset-hub/SmallTalkDialogues",
+      "license": "MIT",
+      "reason": "generic human small talk contradicting ThinkGBT identity"
+    },
+    {
+      "name": "wop/TinyData",
+      "license": "not verified",
+      "reason": "placeholder tokens; licence unverified"
+    }
+  ],
+  "files": [
+    {
+      "path": "data/raw/thinkgbt_conversations_v0.1.jsonl",
+      "role": "training",
+      "rows": 101,
+      "bytes": 13325,
+      "sha256": "ec9419cd58c4c7e56a433bcff68510d2d501df39449afc3e466db047cbfdfc52"
+    },
+    {
+      "path": "data/raw/thinkgbt_heldout_v0.1.jsonl",
+      "role": "held-out evaluation only (never train)",
+      "rows": 8,
+      "bytes": 1089,
+      "sha256": "f132bbadea1a53ada6847ddc7adc04fb9fb6a699a8c139a0ebf37b17ff3a18e2"
+    },
+    {
+      "path": "data/scripts/make_dataset.py",
+      "role": "generator (deterministic, seed 1234)",
+      "bytes": 5428,
+      "sha256": "7acb5323bc1b9323c625e726bfb8a90a10327df274caccd0dc27f83d530846bb"
+    }
+  ],
+  "schema": {
+    "prompt": "string, <=24 UTF-8 bytes in v0.1 data",
+    "response": "string",
+    "intent": "metadata only - never used by model",
+    "source": "metadata only - always 'created_for_thinkgbt'"
+  },
+  "intents": {
+    "intelligent": 8,
+    "how_work": 6,
+    "greet_hello": 12,
+    "how_are_you": 8,
+    "meaning": 9,
+    "name": 10,
+    "bye": 10,
+    "greet_hi": 12,
+    "thanks": 7,
+    "abilities": 9,
+    "who": 10
+  },
+  "serialization": {
+    "format": "USER: {prompt right-aligned in 24-byte field}\\nGBT: {response}<END>",
+    "encoding": "UTF-8",
+    "bit_order": "MSB first",
+    "response_start_bit": 288,
+    "end_marker": "<END>",
+    "special_tokens": "none"
+  },
+  "statistics": {
+    "max_serialized_bytes": 126,
+    "max_serialized_bits": 1008,
+    "mean_serialized_bits": 592.3,
+    "total_training_bits": 59824,
+    "recommended_context_bits": 1024
+  }
+}

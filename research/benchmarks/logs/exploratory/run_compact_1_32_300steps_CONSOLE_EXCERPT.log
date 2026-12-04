@@ -1,0 +1,13 @@
+# NOTE: this first run printed to the console only (no log file was written).
+# The lines below are copied from that console output; the per-step loss lines were filtered out at run time.
+# Data: first version of the dataset (identical except 2 training prompts later shortened to fit 24 bytes).
+config layers=1 heads=2 dim=32 ctx=1024 fmt=compact params=45,666 threads=2 max_example_bits=992
+  EVAL step 300: train exact-match 0/101  held-out exact-match 0/8
+TRAIN_TIME 101.8s for 300 steps (339.5 ms/step)
+  'Hi'                             -> 'HIiodElmaaEamaaaaaa`me`lnnd`llodell`dddeaeemfe`amdd`aae`amn`paalcldmmqamfnn|EN~~}enpveeakilonn2mELN~'  (800 bits, 0.57s)
+  'Hello'                          -> 'odElmaaEaaaaaaaa`me`lnnd`llodell`dddeaeemfe`amdd`aae`amn`paalcldmmqamfnn|EN~~}enpveeakilonn2mELN~.\x7fn'  (800 bits, 0.61s)
+  'Who are you?'                   -> 'Eaaa`aaaa`ae`lnnd`llodell`dddeaeemfe`amdd`aae`amn`paalcldmmqamfnn|EN~~}enpveeakilonn2mELN~.\x7fn\x7fE>DND>'  (800 bits, 0.64s)
+  'What is your name?'             -> 'aa``ae`lnnd`ll`dell`dddeaeemfe`amdd`aae`amn`paalcldmmqamfnn|EN~~}enpveeakilonn2mELN~.\x7fn\x7fE>END>\x05\x1e�\x00'  (784 bits, 0.74s)
+# Observation: every prompt produces the same text shifted by the prompt length -> output is tied to absolute
+# bit position, not to the prompt. This motivated the fixed-offset ("aligned") serialisation.
+RESULT {"layers": 1, "heads": 2, "dim": 32, "params": 45666, "steps": 300, "train_time_s": 101.8, "step": 300, "train_exact": 0, "heldout_exact": 0}

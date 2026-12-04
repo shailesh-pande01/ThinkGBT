@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThinkGBT — Generative Binary Transformer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="glyph" aria-hidden="true">01</span>
+        <div>
+          <h1>ThinkGBT</h1>
+          <p class="subtitle">Generative Binary Transformer</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="status-pill" class="status-pill status-loading" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Loading…</span>
+        </div>
+
+        <button
+          id="clear-btn"
+          type="button"
+          class="icon-btn"
+          title="Clear conversation (client-side only; ThinkGBT is stateless and answers every prompt independently)"
+          aria-label="Clear conversation"
+        >
+          Clear
+        </button>
+
+        <div class="settings-wrap">
+          <button
+            id="settings-btn"
+            type="button"
+            class="icon-btn"
+            aria-label="Generation settings"
+            aria-expanded="false"
+            aria-controls="settings-popover"
+            title="Generation settings"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
+          <div id="settings-popover" class="settings-popover" hidden>
+            <div class="setting-row">
+              <label for="mode-select">Decoding</label>
+              <select id="mode-select">
+                <option value="greedy" selected>Greedy (argmax)</option>
+                <option value="temperature">Temperature</option>
+              </select>
+            </div>
+            <div class="setting-row" id="temp-row">
+              <label for="temp-range">Temperature: <span id="temp-val">1.0</span></label>
+              <input id="temp-range" type="range" min="0.1" max="1.5" step="0.1" value="1.0" disabled>
+            </div>
+            <div class="setting-row">
+              <label for="max-bytes-input">Max new bytes</label>
+              <input id="max-bytes-input" type="number" min="8" max="200" step="1" value="100">
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-col">
+      <section id="empty-state" class="empty-state">
+        <p>
+          ThinkGBT is an experimental bit-level Transformer that predicts every response one bit at a time from a 2-symbol vocabulary; it only knows simple greetings and basic facts about itself.
+        </p>
+        <div class="chip-row" aria-label="Prompt suggestions">
+          <button type="button" class="prompt-chip" data-prompt="Hello">Hello</button>
+          <button type="button" class="prompt-chip" data-prompt="Who are you?">Who are you?</button>
+          <button type="button" class="prompt-chip" data-prompt="What is your name?">What is your name?</button>
+          <button type="button" class="prompt-chip" data-prompt="What can you do?">What can you do?</button>
+        </div>
+      </section>
+
+      <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
+    </main>
+
+    <footer class="composer-wrap">
+      <form id="composer-form" class="composer-form">
+        <textarea
+          id="prompt-input"
+          rows="1"
+          maxlength="500"
+          placeholder="Type a prompt (Enter to send, Shift+Enter for newline)…"
+          aria-label="Prompt input"
+        ></textarea>
+        <button id="send-btn" type="submit" class="send-btn" aria-label="Send prompt">
+          Send
+        </button>
+      </form>
+      <div id="gen-indicator" class="gen-indicator" hidden>
+        <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>generating…</span>
+        <span id="live-bit-counter" class="mono">0 bits</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
