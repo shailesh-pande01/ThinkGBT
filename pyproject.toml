@@ -1,3 +1,13 @@
+[project]
+name = "thinkgbt"
+version = "0.1.0"
+description = "Generative Binary Transformer (bit-level Transformer)"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0,<4",
+    "numpy>=1.26",
+]
+
 [tool.pytest.ini_options]
 markers = [
     "slow: marks tests as slow (deselected by default with -m 'not slow')",
